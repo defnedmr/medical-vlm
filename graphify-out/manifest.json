@@ -12,9 +12,9 @@
     "semantic_hash": "07c0e2a9c83bf779141f88305192ca38"
   },
   "README.md": {
-    "mtime": 1798124335.7820032,
-    "seen": 1798124344.367059,
-    "ast_hash": "a18db7ddb1edff283ffa73d70493e9b8",
+    "mtime": 1798124922.331093,
+    "seen": 1798124925.3663528,
+    "ast_hash": "9579c07bff645d11280205c8ede00a72",
     "semantic_hash": ""
   },
   "docs/Project_Proposal_Group3.pdf": {
@@ -30,21 +30,21 @@
     "semantic_hash": ""
   },
   "pyproject.toml": {
-    "mtime": 1798124109.9451964,
-    "seen": 1798124113.812608,
-    "ast_hash": "6c8d675da3708744745f4ffddeb23104",
+    "mtime": 1798124641.6150591,
+    "seen": 1798124925.366347,
+    "ast_hash": "ec60c92efec1f5cca841b6dee0891543",
     "semantic_hash": ""
   },
   "src/agent/graph.py": {
-    "mtime": 1798124124.4880507,
-    "seen": 1798124126.3114948,
-    "ast_hash": "a7e301922ce7a13ffbb45554e18770d4",
+    "mtime": 1798124762.2280366,
+    "seen": 1798124925.366347,
+    "ast_hash": "b4f8c68eba6a6a7504788dea99f35e06",
     "semantic_hash": ""
   },
   "src/agent/mocks.py": {
-    "mtime": 1798124087.1100593,
-    "seen": 1798124113.812609,
-    "ast_hash": "683d5b6d7f96c2d082d9cec65fb4df71",
+    "mtime": 1798124762.236219,
+    "seen": 1798124925.366348,
+    "ast_hash": "f7e30013ede02aeb562418364eb65c65",
     "semantic_hash": ""
   },
   "src/agent/state.py": {
@@ -66,15 +66,51 @@
     "semantic_hash": ""
   },
   "docs/agent_workflow.md": {
-    "mtime": 1798124335.7654364,
-    "seen": 1798124344.36706,
-    "ast_hash": "052b08f251a40bd9c77f3f25de45e40f",
+    "mtime": 1798124922.330889,
+    "seen": 1798124925.366354,
+    "ast_hash": "d444e07371081cdf80b7b5e331dbc06c",
     "semantic_hash": ""
   },
   "docs/sema_plani.md": {
     "mtime": 1797442101.1685216,
     "seen": 1798124344.367061,
     "ast_hash": "cc7aa433abbb3eff6a4ccb9f89b0720e",
+    "semantic_hash": ""
+  },
+  "configs/app.json": {
+    "mtime": 1798124782.7998452,
+    "seen": 1798124925.366346,
+    "ast_hash": "88b82c4e25dc8e6b2aaaafea921768ea",
+    "semantic_hash": ""
+  },
+  "src/agent/run.py": {
+    "mtime": 1798124762.2428565,
+    "seen": 1798124925.366348,
+    "ast_hash": "c799d72bb78ffbae8aafc802269d725a",
+    "semantic_hash": ""
+  },
+  "src/app/__init__.py": {
+    "mtime": 1798124789.569938,
+    "seen": 1798124925.3663502,
+    "ast_hash": "a0a1ffcddda0e2903adb647c3669df14",
+    "semantic_hash": ""
+  },
+  "src/app/ui.py": {
+    "mtime": 1798124860.020223,
+    "seen": 1798124925.3663502,
+    "ast_hash": "8396224cf8a0da2dabbe19a449d19e15",
+    "semantic_hash": ""
+  },
+  "tests/unit/test_run.py": {
+    "mtime": 1798124762.2503452,
+    "seen": 1798124925.3663511,
+    "ast_hash": "f2da9d892caa8b685eaf050531342a22",
+    "semantic_hash": ""
+  },
+  "tests/unit/test_ui.py": {
+    "mtime": 1798124789.4730535,
+    "seen": 1798124925.3663518,
+    "ast_hash": "041d093eb2119b87e94d618f32b03d1a",
     "semantic_hash": ""
   }
 }

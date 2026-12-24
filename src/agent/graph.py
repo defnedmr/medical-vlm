@@ -26,7 +26,11 @@ def route_task(state: State) -> str:
         raise ValueError(f"unknown task: {state.get('task')!r}")
     if not state.get("images"):
         raise ValueError("no images")
-    return "retrieve" if state["task"] == "similar" else "generate"
+    if state["task"] == "similar":
+        return "retrieve"
+    if state.get("status"):  # report passed in from an earlier run
+        return END if state["task"] == "report" else "retrieve"
+    return "generate"
 
 
 def after_validate(state: State) -> str:
@@ -50,7 +54,11 @@ def build_graph(
     check_report: Validator,
     max_retries: int | None = None,
 ):
-    """Invoke with a fresh state each time: task, exam_id, images and optionally question."""
+    """Invoke with task, exam_id, images and optionally question.
+
+    Passing report, report_errors and status from an earlier run of the same exam skips generation.
+    Nothing else from an earlier result may be passed back.
+    """
     if max_retries is None:
         max_retries = json.loads(CONFIG.read_text())["max_retries"]
 
@@ -93,7 +101,7 @@ def build_graph(
     graph = StateGraph(State)
     for node in (generate, validate, retrieve, answer_question):
         graph.add_node(node.__name__, node)
-    graph.add_conditional_edges(START, route_task, ["generate", "retrieve"])
+    graph.add_conditional_edges(START, route_task, ["generate", "retrieve", END])
     graph.add_edge("generate", "validate")
     graph.add_conditional_edges("validate", after_validate, ["generate", "retrieve", END])
     graph.add_conditional_edges("retrieve", after_retrieve, ["answer_question", END])

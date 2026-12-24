@@ -29,7 +29,11 @@ class MockModel:
         return self.outputs[min(len(self.errors_seen), len(self.outputs)) - 1]
 
     def answer(self, report: dict, question: str) -> Answer:
-        return {"verdict": "yes", "answer": "Mock answer.", "used_fields": ["kidneys.left.defects"]}
+        return {
+            "verdict": None,
+            "answer": "Mock answer: no model is connected.",
+            "used_fields": ["kidneys.left.defects"],
+        }
 
 
 class MockRetriever:

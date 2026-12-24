@@ -156,15 +156,16 @@ Fully restart Claude Code, then:
 > [!WARNING]
 > graphify sends non-code files (docs, PDFs, images) to the model to extract concepts. It skips paths in `.gitignore` / `.graphifyignore`, so keep all patient data, images, and reports in ignored folders and **never** run `/graphify` on a data directory.
 
-## Running the tests
+## Running the tests and the demo
 
 ```bash
 uv sync
 uv run pytest
 uv run ruff check .
+uv run python -m src.app.ui
 ```
 
-The workflow in `src/agent/` currently runs on mocks (`src/agent/mocks.py`), so no model, images or patient data are needed. How the workflow works, what is still missing and what each part must provide: [docs/agent_workflow.md](docs/agent_workflow.md) (Turkish).
+The last command starts the Gradio demo on this machine only; set `MEDVLM_UI_AUTH="user:password"` to require a login. The workflow in `src/agent/` currently runs on mocks (`src/agent/mocks.py`), so no model, images or patient data are needed. How the workflow works, what is still missing and what each part must provide: [docs/agent_workflow.md](docs/agent_workflow.md) (Turkish).
 
 ## Research safeguards
 

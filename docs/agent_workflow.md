@@ -2,7 +2,7 @@
 
 Branch: `agent-workflow` · Durum: 24.12.2026
 
-Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. **Şu an gerçek model, şema ve indeks yok: akış mock'larla (sahte parçalarla) çalışıyor.** Sistem bir araştırma prototipidir, tanı koymaz.
+Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. **Şu an gerçek model, şema ve indeks yok: akış ve Gradio arayüzü mock'larla (sahte parçalarla) çalışıyor.** Sistem bir araştırma prototipidir, tanı koymaz.
 
 İlgili belgeler: [agent_plani.md](agent_plani.md) (akış planı), [sema_plani.md](sema_plani.md) (rapor şeması planı), [proposal](Project_Proposal_Group3.pdf).
 
@@ -14,7 +14,8 @@ Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru c
    - `.gitignore` içindeki `data/` kuralı `src/data/` klasörünü de yok sayıyordu; oraya konan şema commit'e girmezdi. **Düzeltildi.**
    - Planlarda birkaç mantık hatası var (bkz. §9).
 3. Karar: şemayı beklemeden, mock'larla baştan sona çalışan ince bir graf kurmak. Gerçek parçalar sonradan aynı arayüzlere takılacak.
-4. Grafı, mock'ları ve 18 testi yazdık.
+4. Grafı, mock'ları ve testleri yazdık.
+5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik (toplam 31 test).
 
 ## 2. Çalıştırma
 
@@ -26,7 +27,15 @@ uv run pytest
 uv run ruff check .
 ```
 
-Elle denemek için repo kökünde `uv run python` açın:
+Arayüzü açmak için (yalnız bu bilgisayardan erişilir, adres terminalde yazar):
+
+```bash
+uv run python -m src.app.ui
+```
+
+Parola istemek için başlatmadan önce `MEDVLM_UI_AUTH="kullanıcı:parola"` ortam değişkenini verin.
+
+Grafı elle denemek için repo kökünde `uv run python` açın:
 
 ```python
 from src.agent.graph import build_graph
@@ -50,6 +59,8 @@ print(result["trace"])   # ['generate: attempt 1', 'validate: 0 error(s), ok',
 flowchart TD
     s([girdi]) -->|"report, full"| generate
     s -->|similar| retrieve
+    s -->|"full, rapor önbellekte"| retrieve
+    s -->|"report, rapor önbellekte"| e
     generate --> validate
     validate -->|"hata var, deneme hakkı var"| generate
     validate -->|report| e([sonuç])
@@ -73,6 +84,24 @@ flowchart TD
 | `answer_question` | Yalnız rapor JSON'u ve soruyla cevap alır; görüntü göndermez. |
 
 Görevi **LLM değil arayüz seçer**. ReAct döngüsü yok: akış sabit olduğu için gerek yok, davranış da test edilebilir kalıyor.
+
+### Rapor önbelleği
+
+Rapor muayene başına **bir kez** üretilir ([run.py](../src/agent/run.py)). Sonraki sorular ve sekmeler aynı raporu kullanır; `trace` içinde `report: reused from cache` görünür.
+
+- Anahtar, görüntü **içeriğinden** (ve görünüm/taraftan) hesaplanır. Görüntü değişirse eski rapor kullanılmaz.
+- `ok` ve `unvalidated` raporlar saklanır; `failed` saklanmaz, bir sonraki tıklamada yeniden denenir.
+- Bellekte durur, sunucu kapanınca silinir. Diske yazılacaksa yok sayılan bir klasöre yazın ve anahtara model sürümünü ekleyin.
+
+### Arayüz
+
+[ui.py](../src/app/ui.py): görüntüler üstte dört kutuya yüklenir (ANT, POST, sol pinhole, sağ pinhole), altında üç sekme vardır: **Generate report**, **Find similar cases**, **Full assessment** (soru kutusuyla).
+
+- Görüntü değiştirilince veya kaldırılınca bütün sonuçlar silinir: bir muayenenin sonucu başka görüntünün yanında kalmaz.
+- Aynı anda tek çalıştırma yapılır; iki düğme aynı raporu iki kez üretemez.
+- Yüklenen dosya dönüştürülmeden modele gider (Gradio'nun varsayılanı kayıplı WebP'ye çevirebiliyor).
+- Üstteki "Demo mode" uyarısı mock kullanıldığını söyler.
+- Arayüz metinleri İngilizce; Gradio'nun kendi alt bilgi ve ekran okuyucu etiketleri tarayıcı dilinde görünür.
 
 ## 4. Girdi ve çıktı
 
@@ -107,15 +136,19 @@ Hepsi tek bir `state` sözlüğünde taşınır ([state.py](../src/agent/state.p
 |---|---|
 | [src/agent/state.py](../src/agent/state.py) | State ile model, retrieval ve doğrulayıcı sözleşmeleri |
 | [src/agent/graph.py](../src/agent/graph.py) | Adımlar, yönlendirme, JSON ayrıştırma |
+| [src/agent/run.py](../src/agent/run.py) | Muayeneyi çalıştırma ve rapor önbelleği |
 | [src/agent/mocks.py](../src/agent/mocks.py) | Sahte model, retriever, doğrulayıcı |
+| [src/app/ui.py](../src/app/ui.py) | Gradio arayüzü |
+| [src/app/__init__.py](../src/app/__init__.py) | Gradio'nun gizlilik ayarları |
 | [configs/agent.json](../configs/agent.json) | `max_retries` |
-| [tests/unit/test_graph.py](../tests/unit/test_graph.py) | 18 test |
+| [configs/app.json](../configs/app.json) | Yüklenen dosyaların saklanma süresi (saniye) |
+| [tests/unit/](../tests/unit/) | 31 test: akış, önbellek, arayüz |
 
 `mocks.py` içindeki örnek rapor plandaki örnekten alındı; **gerçek şemaya karşı doğrulanmadı.**
 
 ## 6. Gerçek parçaları takmak
 
-Graf değişmez, yalnız `build_graph(model, retriever, check_report)` argümanları değişir.
+Graf değişmez, yalnız `build_graph(model, retriever, check_report)` argümanları değişir. Arayüzde bu çağrı `ui.py` içindeki `main()` fonksiyonundadır; gerçek model bağlanınca `MOCK_NOTICE` da kaldırılır.
 
 | Parça | İmza | Dikkat |
 |---|---|---|
@@ -128,13 +161,15 @@ Bilinmesi gerekenler:
 
 - LangGraph, `State` içinde tanımlı olmayan anahtarları sessizce atar. Yeni alanı önce `State`'e ekleyin.
 - Düğüm adı state anahtarıyla aynı olamaz (bu yüzden `answer_question`).
-- Her çağrıda temiz bir state verin; önceki sonucu girdi olarak geri vermeyin.
+- Önceki sonuçtan yalnız `report`, `report_errors` ve `status` geri verilebilir (üretim atlanır). Bunu `run_exam` yapar; arayüz yazarken onu kullanın.
+- `exam_id` şu an görüntü içeriğinin özeti. Gerçek retrieval aynı **hastayı** bundan tanıyamaz: arayüze bir hasta/muayene kimliği alanı ya da eşleme gerekecek.
 
 ### Veri güvenliği
 
 - Gerçek model bağlanınca `raw_report`, `report`, `similar_cases` ve `question` hasta verisi taşır: loglamayın, commit etmeyin.
 - LangGraph ile birlikte `langsmith` paketi de kuruluyor. `LANGSMITH_TRACING` ve `LANGCHAIN_TRACING_V2` değişkenlerini **ayarlamayın**; izleme açılırsa rapor içeriği dış servise gider.
-- Gradio eklenirken: `share=False`, `auth=`, `GRADIO_ANALYTICS_ENABLED=False`. Model yüklerken `HF_HUB_OFFLINE=1`.
+- Arayüz yalnız `127.0.0.1` adresinde dinler, `share=False`, Gradio telemetrisi kapalı, `HF_HUB_OFFLINE=1`. Parola isteğe bağlıdır (`MEDVLM_UI_AUTH`); hasta verisiyle kullanmadan önce ayarlayın (NFR-1).
+- Yüklenen görüntülerin kopyaları `data/gradio_tmp/` içinde durur (git'e girmez), bir saat sonra ve sunucu düzgün kapatılınca (Ctrl+C) silinir. Süreç zorla öldürülürse kopyalar **kalır**; klasörü elle silin.
 
 ## 7. Plandan ayrıldığımız yerler
 
@@ -149,11 +184,10 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 8. Henüz olmayanlar
 
-- Gradio arayüzü.
-- Rapor önbelleği: şu an her `full` çağrısı raporu yeniden üretir.
 - Cevap kontrolleri (`answer_flags`) ve şablon cevabı: gerçek şema gerekiyor.
 - Gerçek model, retrieval ve doğrulayıcı.
 - Pinhole'a özel davranış: görüntü bilgisi `view`/`side` taşıyor ama akış ayrım yapmıyor.
+- Raporu zorla yeniden üretme düğmesi.
 
 ## 9. Planlarda düzeltilmesi gerekenler
 
@@ -188,7 +222,6 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 ## 12. Sıradaki adımlar
 
 1. Şema ve doğrulayıcıyı repoya almak.
-2. Mock'larla Gradio arayüzü ve rapor önbelleği.
-3. Şablon cevabı ve cevap kontrolleri.
-4. Retrieval (diğerleriyle paralel yürüyebilir).
-5. Gerçek LingShu bağlantısı.
+2. Şablon cevabı ve cevap kontrolleri.
+3. Retrieval (diğerleriyle paralel yürüyebilir).
+4. Gerçek LingShu bağlantısı.
