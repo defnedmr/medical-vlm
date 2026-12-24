@@ -4,7 +4,7 @@ Branch: `agent-workflow` · Durum: 24.12.2026
 
 Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. Sistem bir araştırma prototipidir, tanı koymaz.
 
-İlgili belgeler: [agent_plani.md](agent_plani.md) (akış planı), [sema_plani.md](sema_plani.md) (rapor şeması planı), [proposal](Project_Proposal_Group3.pdf).
+İlgili belgeler: [gereksinimler.md](gereksinimler.md), [tasarim.md](tasarim.md) (diyagramlar), [agent_plani.md](agent_plani.md) (akış planı), [sema_plani.md](sema_plani.md) (rapor şeması planı), [proposal](Project_Proposal_Group3.pdf).
 
 ## Neredeyiz
 
