@@ -164,7 +164,7 @@ uv run pytest
 uv run ruff check .
 ```
 
-The workflow in `src/agent/` currently runs on mocks (`src/agent/mocks.py`), so no model, images or patient data are needed.
+The workflow in `src/agent/` currently runs on mocks (`src/agent/mocks.py`), so no model, images or patient data are needed. How the workflow works, what is still missing and what each part must provide: [docs/agent_workflow.md](docs/agent_workflow.md) (Turkish).
 
 ## Research safeguards
 
