@@ -1,3 +1,4 @@
 {
-  "max_retries": 2
+  "max_retries": 2,
+  "max_answer_retries": 1
 }

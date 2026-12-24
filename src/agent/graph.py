@@ -6,6 +6,7 @@ from typing import get_args
 
 from langgraph.graph import END, START, StateGraph
 
+from src.agent.answers import check_answer, template_answer
 from src.agent.state import Model, Retriever, State, Task, Validator
 
 CONFIG = Path(__file__).parents[2] / "configs" / "agent.json"
@@ -59,8 +60,9 @@ def build_graph(
     Passing report, report_errors and status from an earlier run of the same exam skips generation.
     Nothing else from an earlier result may be passed back.
     """
+    config = json.loads(CONFIG.read_text())
     if max_retries is None:
-        max_retries = json.loads(CONFIG.read_text())["max_retries"]
+        max_retries = config["max_retries"]
 
     # Trace entries are shown in the UI and may be logged: no report content in them.
     def generate(state: State) -> dict:
@@ -95,8 +97,18 @@ def build_graph(
 
     # Not named "answer": LangGraph rejects a node that shares a name with a state key.
     def answer_question(state: State) -> dict:
-        answer = model.answer(state["report"], state["question"])
-        return {"answer": answer, "trace": ["answer"]}
+        report, flags = state["report"], []
+        for attempt in range(config["max_answer_retries"] + 1):
+            answer = model.answer(report, state["question"], flags)
+            flags = check_answer(report, answer)
+            if not flags:
+                note = "answer: passed on retry" if attempt else "answer"
+                return {"answer": answer, "answer_flags": [], "trace": [note]}
+        return {
+            "answer": template_answer(report, answer.get("used_fields") or []),
+            "answer_flags": flags,
+            "trace": [f"answer: {len(flags)} flag(s), template used"],
+        }
 
     graph = StateGraph(State)
     for node in (generate, validate, retrieve, answer_question):

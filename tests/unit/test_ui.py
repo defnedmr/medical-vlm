@@ -61,7 +61,9 @@ def test_model_text_cannot_inject_markup():
         [
             render.report({"kidneys": {"left": {attack: attack}}, "impression": [attack]}),
             render.status("unvalidated", [attack]),
-            render.answer({"verdict": attack, "answer": attack, "used_fields": [attack]}, attack),
+            render.answer(
+                {"verdict": attack, "answer": attack, "used_fields": [attack]}, attack, [attack]
+            ),
             render.cases([{"case_id": attack, "score": 0.5, "report": {attack: attack}}]),
             render.steps([f"{attack}: {attack}"]),
         ]
@@ -80,6 +82,12 @@ def test_empty_severity_is_shown_only_under_an_abnormal_finding():
     reduced = render.report({"kidneys": {"left": {"uptake": "reduced", "uptake_severity": None}}})
     assert "Uptake severity" not in normal
     assert "Uptake severity" in reduced
+
+
+def test_a_replaced_answer_says_so():
+    result = {"verdict": None, "answer": "x", "used_fields": []}
+    assert "did not pass the checks" in render.answer(result, "q", ["denies 'scar'"])
+    assert "did not pass the checks" not in render.answer(result, "q")
 
 
 def test_uploaded_file_is_not_converted(png):

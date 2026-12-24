@@ -36,6 +36,7 @@ class State(TypedDict, total=False):
     status: Status | None  # None: another generate attempt is due
     similar_cases: list[dict]
     answer: Answer
+    answer_flags: list[str]  # why the model's answer was replaced
     trace: Annotated[list[str], add]
 
 
@@ -43,7 +44,8 @@ class Model(Protocol):
     def generate(self, images: list[Image], errors: list[str]) -> str:
         """Raw model text, possibly cut off. `errors` come from the previous attempt."""
 
-    def answer(self, report: dict, question: str) -> Answer: ...
+    def answer(self, report: dict, question: str, flags: list[str]) -> Answer:
+        """`flags` say why the previous attempt was rejected."""
 
 
 class Retriever(Protocol):

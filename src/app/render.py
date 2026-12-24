@@ -27,6 +27,7 @@ STEPS = {
     "report": "Reuse the report",
 }
 NOT_REPORTED = '<span class="muted">Not reported</span>'
+VERDICTS = {"not_in_schema": "Not covered by the report"}
 
 
 def empty(text: str) -> str:
@@ -106,7 +107,7 @@ def status(state: str, errors: list[str]) -> str:
     )
 
 
-def answer(result: dict | None, question: str) -> str:
+def answer(result: dict | None, question: str, flags: list[str] = ()) -> str:
     if not question.strip():
         return ""
     head = f'<p class="question">{escape(question)}</p>'
@@ -114,16 +115,24 @@ def answer(result: dict | None, question: str) -> str:
         return f'<div class="answer">{head}<p>Not answered: there is no readable report.</p></div>'
     facts = []
     if result["verdict"]:
-        facts.append(f"<div><dt>Verdict</dt><dd>{_label(result['verdict'])}</dd></div>")
+        verdict = VERDICTS.get(result["verdict"]) or _label(result["verdict"])
+        facts.append(f"<div><dt>Verdict</dt><dd>{verdict}</dd></div>")
     if result["used_fields"]:
         chips = "".join(
             f'<span class="chip">{" / ".join(_label(part) for part in field.split("."))}</span>'
             for field in result["used_fields"]
         )
         facts.append(f"<div><dt>Read from</dt><dd>{chips}</dd></div>")
+    replaced = ""
+    if flags:
+        reasons = "".join(f"<li>{escape(flag)}</li>" for flag in flags)
+        replaced = (
+            '<div class="flags" role="status"><strong>The model\'s answer did not pass the checks. '
+            f"This one is built from the report.</strong><ul>{reasons}</ul></div>"
+        )
     return (
         f'<div class="answer">{head}<p class="reply">{escape(result["answer"])}</p>'
-        f"<dl>{''.join(facts)}</dl></div>"
+        f"<dl>{''.join(facts)}</dl>{replaced}</div>"
     )
 
 
@@ -144,7 +153,7 @@ def steps(trace: list[str]) -> str:
     rows = []
     for entry in trace:
         name, _, detail = entry.partition(": ")
-        warn = any(word in detail for word in ("retry", "unvalidated", "failed"))
+        warn = any(word in detail for word in ("retry", "unvalidated", "failed", "template"))
         mark, meaning = ("!", "needs attention") if warn else ("", "done")  # tick drawn by CSS
         rows.append(
             f'<li class="{"warn" if warn else "done"}"><i aria-label="{meaning}">{mark}</i>'

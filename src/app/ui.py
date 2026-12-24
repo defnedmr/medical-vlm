@@ -70,7 +70,7 @@ def build_ui(graph, notice: str = "") -> gr.Blocks:
         result = run("full", paths, question)
         html = [
             render.status(result["status"], result["report_errors"]),
-            render.answer(result.get("answer"), question),
+            render.answer(result.get("answer"), question, result.get("answer_flags", [])),
             render.report(result["report"]),
             render.cases(result["similar_cases"]),
             render.steps(result["trace"]),

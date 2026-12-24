@@ -16,7 +16,8 @@ Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru c
 3. Karar: şemayı beklemeden, mock'larla baştan sona çalışan ince bir graf kurmak. Gerçek parçalar sonradan aynı arayüzlere takılacak.
 4. Grafı, mock'ları ve testleri yazdık.
 5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik.
-6. Plan dosyalarından taslak rapor şemasını ve `check_report`'u yazdık (şu an toplam 50 test).
+6. Plan dosyalarından taslak rapor şemasını ve `check_report`'u yazdık.
+7. Şablon cevabını ve cevap kontrollerini ekledik (şu an toplam 100 test).
 
 ## 2. Çalıştırma
 
@@ -83,7 +84,7 @@ flowchart TD
 | `generate` | Modelden rapor metnini (ham JSON) alır. |
 | `validate` | Metni ayrıştırır, `check_report` çalıştırır. Hata varsa hata listesiyle yeniden ürettirir: en fazla `max_retries` (şu an 2, yani toplam 3 üretim). |
 | `retrieve` | Benzer vakaları getirir. |
-| `answer_question` | Yalnız rapor JSON'u ve soruyla cevap alır; görüntü göndermez. |
+| `answer_question` | Yalnız rapor JSON'u ve soruyla cevap alır; görüntü göndermez. Cevabı kontrol eder; geçmezse nedenleriyle bir kez daha ister, yine geçmezse şablon cevabını gösterir. |
 
 Görevi **LLM değil arayüz seçer**. ReAct döngüsü yok: akış sabit olduğu için gerek yok, davranış da test edilebilir kalıyor.
 
@@ -136,6 +137,7 @@ Hepsi tek bir `state` sözlüğünde taşınır ([state.py](../src/agent/state.p
 | `raw_report`, `attempts` | Modelin son ham metni ve deneme sayısı |
 | `similar_cases` | `{case_id, score, report}` listesi |
 | `answer` | `{verdict, answer, used_fields}` |
+| `answer_flags` | Model cevabı reddedildiyse nedenleri; boşsa cevap modelindir |
 | `trace` | Adım adım kayıt; rapor içeriği taşımaz |
 
 | `status` | Anlamı | Soru cevaplanır mı |
@@ -172,6 +174,23 @@ Her bulgu `null` olabilir: "raporda geçmiyor" demektir, "normal" demek değildi
 
 Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şemasında yok (raporda `null`; `not_reported` yalnız cevap `verdict`'i); `technical_notes` yalnız `"suboptimal"` ya da `null`.
 
+### Şablon cevabı ve cevap kontrolleri
+
+[answers.py](../src/agent/answers.py) iki iş yapar.
+
+**Şablon:** verilen alanlardan model kullanmadan cümle kurar, ör. `kidneys.left.defects` → "A definite cortical defect consistent with scarring is seen in the upper pole of the left kidney." Reddedilen cevabın yerine geçer; değerlendirmede referans cevaptır. Birbirine bağlı alanlar (`size` + `size_severity` gibi) birlikte okunur.
+
+**Kontroller** (model cevabı kullanıcıya gitmeden):
+
+- Gösterilen alanlar gerçek mi, en az biri var mı.
+- Sol/sağ: cevapta geçen taraf gösterilen alanlarda var mı, iddia o tarafta doğru mu.
+- Cevaptaki bulgu, kutup, şiddet sözcükleri o alanların değerleriyle destekleniyor mu.
+- Olumsuz cümle ("no scar") raporda olan ya da o alanlarda hiç yazmayan bir bulguyu inkâr ediyor mu.
+- Alan `null` iken kesin ifade; `possible` bulgu için kesin dil.
+- Raporda olmayan sayı, yüzde ya da şema dışı bulgu (hidronefroz, kist…).
+
+**Sınırı:** anahtar kelime kontrolüdür. Geçmesi "doğru" demek değil, "çelişki bulunamadı" demektir: "diğeri de öyle" gibi göndermeler ve listede olmayan sözcükler geçer. Şüpheli durumda reddetme yönünde davranır, o yüzden doğru bir cevap da şablonla değiştirilebilir. Gerçek model bağlanınca ne sıklıkta yanıldığı ölçülmeli.
+
 ## 5. Dosyalar
 
 | Dosya | İçerik |
@@ -179,6 +198,7 @@ Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şem
 | [src/agent/state.py](../src/agent/state.py) | State ile model, retrieval ve doğrulayıcı sözleşmeleri |
 | [src/agent/graph.py](../src/agent/graph.py) | Adımlar, yönlendirme, JSON ayrıştırma |
 | [src/agent/run.py](../src/agent/run.py) | Muayeneyi çalıştırma ve rapor önbelleği |
+| [src/agent/answers.py](../src/agent/answers.py) | Şablon cevabı ve cevap kontrolleri |
 | [src/agent/mocks.py](../src/agent/mocks.py) | Sahte model ve retriever |
 | [src/data/schemas/dmsa_report.schema.json](../src/data/schemas/dmsa_report.schema.json) | Rapor şeması (taslak) |
 | [src/validation/report_checks.py](../src/validation/report_checks.py) | `check_report` |
@@ -186,9 +206,9 @@ Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şem
 | [src/app/render.py](../src/app/render.py) | Sonuçları HTML'e çevirme |
 | [src/app/theme.py](../src/app/theme.py) | Renkler ve bileşen stilleri (CSS) |
 | [src/app/__init__.py](../src/app/__init__.py) | Gradio'nun gizlilik ayarları |
-| [configs/agent.json](../configs/agent.json) | `max_retries` |
+| [configs/agent.json](../configs/agent.json) | `max_retries`, `max_answer_retries` |
 | [configs/app.json](../configs/app.json) | Yüklenen dosyaların saklanma süresi (saniye) |
-| [tests/unit/](../tests/unit/) | 50 test: akış, önbellek, arayüz, rapor kontrolü |
+| [tests/unit/](../tests/unit/) | 100 test: akış, önbellek, arayüz, rapor ve cevap kontrolü |
 
 `mocks.py` içindeki örnek rapor uydurma değerlerdir; taslak şemaya uyar.
 
@@ -199,7 +219,7 @@ Graf değişmez, yalnız `build_graph(model, retriever, check_report)` argümanl
 | Parça | İmza | Dikkat |
 |---|---|---|
 | Model | `generate(images, errors) -> str` | Ham metin döndürün. `errors` ilk denemede boş; doluysa prompt'a ekleyin. `max_new_tokens` yüksek olsun. |
-| Model | `answer(report, question) -> Answer` | Temperature 0. |
+| Model | `answer(report, question, flags) -> Answer` | Temperature 0. `flags` ilk denemede boş; doluysa prompt'a ekleyin, yoksa aynı cevap gelir. |
 | Retriever | `retrieve(exam_id, images) -> list[dict]` | Yalnız **train split** ve sorgulanan hasta **hariç**. Graf bunu denetlemez, sizin kodunuz sağlamalı. |
 | Doğrulayıcı | `check_report(report) -> list[str]` | **Taslak hazır.** Boş liste = geçerli. Şemanın kullandığı kuralları kendisi denetler, tanımadığı kuralda hata verir; gerekirse `uv add jsonschema` ile değiştirin. |
 
@@ -230,7 +250,7 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 8. Henüz olmayanlar
 
-- Cevap kontrolleri (`answer_flags`) ve şablon cevabı: şema onayından sonra.
+- Cevap kontrollerinin gerçek model cevaplarıyla ölçümü ve 50–100 soruluk test seti.
 - Gerçek model ve retrieval.
 - `check_report` görüntü türünü bilmiyor: statik bir raporda tek böbrek olsa da geçer.
 - Pinhole'a özel davranış: görüntü bilgisi `view`/`side` taşıyor ama akış ayrım yapmıyor.
@@ -238,8 +258,8 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 9. Planlarda düzeltilmesi gerekenler
 
-- **agent_plani §4.4, kontrol 2:** anahtar kelime kontrolü "No scar is seen" cevabını büyük olasılıkla "desteksiz" sayar. `verdict` üzerinden karşılaştırma daha güvenli.
-- **§4.4, yeniden deneme:** temperature 0 ve aynı prompt aynı cevabı verir; bayraklar prompt'a eklenmeli.
+- **agent_plani §4.4, kontrol 2:** anahtar kelime kontrolü "No scar is seen" cevabını büyük olasılıkla "desteksiz" sayar. *Kodda çözüldü:* olumsuz cümle ayrı kurala bakar.
+- **§4.4, yeniden deneme:** temperature 0 ve aynı prompt aynı cevabı verir. *Kodda çözüldü:* nedenler `flags` ile modele geri veriliyor.
 - **§4.7:** kontrol 2 NFR-4'ü ölçmez. NFR-4 üretilen *raporu* referansla karşılaştırmayı ister.
 - **§5:** retrieval sonuçlarını modelin tahminine göre elemek, yanlış taslağı bile destekler gösterir. Elemek yerine "taslakla uyuşmuyor" etiketi.
 - **§3 atfı:** templar çalışmasında kesilme, yerel modellerle *şablon* üretiminde JSON ayrıştırma hatalarının en sık nedeni; rapor üretimi için ölçülmüş değil.
@@ -273,6 +293,5 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 ## 12. Sıradaki adımlar
 
 1. Taslak şemayı hekim ve Hasan'la onaylatmak.
-2. Şablon cevabı ve cevap kontrolleri.
-3. Retrieval (diğerleriyle paralel yürüyebilir).
-4. Gerçek LingShu bağlantısı.
+2. Retrieval (diğerleriyle paralel yürüyebilir).
+3. Gerçek LingShu bağlantısı ve cevap kontrollerinin ölçülmesi.

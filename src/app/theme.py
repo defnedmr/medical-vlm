@@ -193,6 +193,12 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible {
   border-radius: 12px; color: var(--ui-ink); }
 .answer, .report, .cases, .steps { margin-top: 14px; }
 .answer { padding: 12px 14px; }
+.flags { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-line);
+  font-size: 13px; color: var(--ui-ink-2); }
+.flags strong { font-weight: 500; color: var(--ui-ink); }
+.flags strong::before { content: ""; display: inline-block; width: 8px; height: 8px;
+  margin-right: 8px; border-radius: 50%; background: var(--ui-orange); }
+.flags ul { margin: 4px 0 0; padding-left: 18px; }
 .question { color: var(--ui-ink-2); font-size: 13px; margin: 0 0 4px; }
 .reply { font-size: 15.5px; margin: 0 0 8px; }
 .report { display: grid; gap: 10px; }
