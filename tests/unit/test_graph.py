@@ -3,7 +3,8 @@ import json
 import pytest
 
 from src.agent.graph import CONFIG, build_graph, parse_report
-from src.agent.mocks import SAMPLE_REPORT, MockModel, MockRetriever, mock_check_report
+from src.agent.mocks import SAMPLE_REPORT, MockModel, MockRetriever
+from src.validation.report_checks import check_report
 
 VALID = json.dumps(SAMPLE_REPORT)
 INCONSISTENT = "{}"
@@ -13,7 +14,7 @@ EXAM = {"exam_id": "mock-exam", "images": [{"path": "none.png", "view": "POST", 
 
 def run(task, *outputs, question=None, max_retries=2):
     model = MockModel(*outputs)
-    graph = build_graph(model, MockRetriever(), mock_check_report, max_retries)
+    graph = build_graph(model, MockRetriever(), check_report, max_retries)
     state = {"task": task, **EXAM}
     if question is not None:
         state["question"] = question
@@ -72,7 +73,7 @@ def test_full_assessment(output, question, answered):
 
 @pytest.mark.parametrize("bad", [{"task": "reprot"}, {"images": []}])
 def test_rejects_bad_input(bad):
-    graph = build_graph(MockModel(), MockRetriever(), mock_check_report)
+    graph = build_graph(MockModel(), MockRetriever(), check_report)
     with pytest.raises(ValueError):
         graph.invoke({"task": "report", **EXAM, **bad})
 

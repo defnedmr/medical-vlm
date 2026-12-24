@@ -2,7 +2,7 @@
 
 Branch: `agent-workflow` · Durum: 24.12.2026
 
-Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. **Şu an gerçek model, şema ve indeks yok: akış ve Gradio arayüzü mock'larla (sahte parçalarla) çalışıyor.** Sistem bir araştırma prototipidir, tanı koymaz.
+Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. **Gerçek model ve indeks henüz yok: akış ve Gradio arayüzü sahte model ve retriever ile çalışıyor. Rapor şeması ve `check_report` yazıldı ama taslak, hekim onaylamadı (§4).** Sistem bir araştırma prototipidir, tanı koymaz.
 
 İlgili belgeler: [agent_plani.md](agent_plani.md) (akış planı), [sema_plani.md](sema_plani.md) (rapor şeması planı), [proposal](Project_Proposal_Group3.pdf).
 
@@ -15,7 +15,8 @@ Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru c
    - Planlarda birkaç mantık hatası var (bkz. §9).
 3. Karar: şemayı beklemeden, mock'larla baştan sona çalışan ince bir graf kurmak. Gerçek parçalar sonradan aynı arayüzlere takılacak.
 4. Grafı, mock'ları ve testleri yazdık.
-5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik (şu an toplam 34 test).
+5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik.
+6. Plan dosyalarından taslak rapor şemasını ve `check_report`'u yazdık (şu an toplam 50 test).
 
 ## 2. Çalıştırma
 
@@ -39,9 +40,10 @@ Grafı elle denemek için repo kökünde `uv run python` açın:
 
 ```python
 from src.agent.graph import build_graph
-from src.agent.mocks import MockModel, MockRetriever, mock_check_report
+from src.agent.mocks import MockModel, MockRetriever
+from src.validation.report_checks import check_report
 
-graph = build_graph(MockModel(), MockRetriever(), mock_check_report)
+graph = build_graph(MockModel(), MockRetriever(), check_report)
 result = graph.invoke({
     "task": "full",
     "exam_id": "demo",
@@ -146,6 +148,30 @@ Hepsi tek bir `state` sözlüğünde taşınır ([state.py](../src/agent/state.p
 
 `verdict` değerleri: `yes`, `no`, `possible`, `not_reported`, `not_in_schema`; evet/hayır olmayan sorularda `None`.
 
+### Rapor şeması (taslak)
+
+[dmsa_report.schema.json](../src/data/schemas/dmsa_report.schema.json), `sema_plani.md` ve `agent_plani.md` içindeki alanlardan yazıldı. **Hekim onaylamadı.**
+
+Model `kidneys` ve `impression` doldurur; `case_id`, `report_meta`, `split_function`, `evidence`, `unmapped` isteğe bağlıdır. `split_function` yalnız `null` olabilir (model yüzde uydurmasın).
+
+| Her böbrek için | Değerler |
+|---|---|
+| `status` | visualized, not_visualized |
+| `position` | normal, ectopic |
+| `size`, `size_severity` | normal, small, atrophic, enlarged; mild, moderate, severe |
+| `uptake`, `uptake_severity`, `uptake_extent` | normal, reduced, absent; mild, moderate, severe; focal, diffuse |
+| `defects.present`, `defects.sites[]` | true/false; her odakta `pole` (upper, mid, lower), `interpretation` (scar, acute_pyelonephritis, indeterminate), `certainty` (definite, possible) |
+
+Her bulgu `null` olabilir: "raporda geçmiyor" demektir, "normal" demek değildir.
+
+[report_checks.py](../src/validation/report_checks.py) önce şemaya, sonra alanlar arası tutarlılığa bakar:
+
+- Defekt var deniyorsa en az bir odak listelenmeli; odak listelenmişse `present` true olmalı.
+- Tutulum şiddeti ve yaygınlığı yalnız `uptake: reduced` iken; boyut şiddeti yalnız anormal boyutta.
+- Görüntülenmeyen böbrekte başka bulgu olamaz.
+
+Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şemasında yok (raporda `null`; `not_reported` yalnız cevap `verdict`'i); `technical_notes` yalnız `"suboptimal"` ya da `null`.
+
 ## 5. Dosyalar
 
 | Dosya | İçerik |
@@ -153,16 +179,18 @@ Hepsi tek bir `state` sözlüğünde taşınır ([state.py](../src/agent/state.p
 | [src/agent/state.py](../src/agent/state.py) | State ile model, retrieval ve doğrulayıcı sözleşmeleri |
 | [src/agent/graph.py](../src/agent/graph.py) | Adımlar, yönlendirme, JSON ayrıştırma |
 | [src/agent/run.py](../src/agent/run.py) | Muayeneyi çalıştırma ve rapor önbelleği |
-| [src/agent/mocks.py](../src/agent/mocks.py) | Sahte model, retriever, doğrulayıcı |
+| [src/agent/mocks.py](../src/agent/mocks.py) | Sahte model ve retriever |
+| [src/data/schemas/dmsa_report.schema.json](../src/data/schemas/dmsa_report.schema.json) | Rapor şeması (taslak) |
+| [src/validation/report_checks.py](../src/validation/report_checks.py) | `check_report` |
 | [src/app/ui.py](../src/app/ui.py) | Gradio arayüzü ve düğme işlevleri |
 | [src/app/render.py](../src/app/render.py) | Sonuçları HTML'e çevirme |
 | [src/app/theme.py](../src/app/theme.py) | Renkler ve bileşen stilleri (CSS) |
 | [src/app/__init__.py](../src/app/__init__.py) | Gradio'nun gizlilik ayarları |
 | [configs/agent.json](../configs/agent.json) | `max_retries` |
 | [configs/app.json](../configs/app.json) | Yüklenen dosyaların saklanma süresi (saniye) |
-| [tests/unit/](../tests/unit/) | 34 test: akış, önbellek, arayüz |
+| [tests/unit/](../tests/unit/) | 50 test: akış, önbellek, arayüz, rapor kontrolü |
 
-`mocks.py` içindeki örnek rapor plandaki örnekten alındı; **gerçek şemaya karşı doğrulanmadı.**
+`mocks.py` içindeki örnek rapor uydurma değerlerdir; taslak şemaya uyar.
 
 ## 6. Gerçek parçaları takmak
 
@@ -173,7 +201,7 @@ Graf değişmez, yalnız `build_graph(model, retriever, check_report)` argümanl
 | Model | `generate(images, errors) -> str` | Ham metin döndürün. `errors` ilk denemede boş; doluysa prompt'a ekleyin. `max_new_tokens` yüksek olsun. |
 | Model | `answer(report, question) -> Answer` | Temperature 0. |
 | Retriever | `retrieve(exam_id, images) -> list[dict]` | Yalnız **train split** ve sorgulanan hasta **hariç**. Graf bunu denetlemez, sizin kodunuz sağlamalı. |
-| Doğrulayıcı | `check_report(report) -> list[str]` | Boş liste = geçerli. `jsonschema` gerekirse `uv add jsonschema`. |
+| Doğrulayıcı | `check_report(report) -> list[str]` | **Taslak hazır.** Boş liste = geçerli. Şemanın kullandığı kuralları kendisi denetler, tanımadığı kuralda hata verir; gerekirse `uv add jsonschema` ile değiştirin. |
 
 Bilinmesi gerekenler:
 
@@ -202,8 +230,9 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 8. Henüz olmayanlar
 
-- Cevap kontrolleri (`answer_flags`) ve şablon cevabı: gerçek şema gerekiyor.
-- Gerçek model, retrieval ve doğrulayıcı.
+- Cevap kontrolleri (`answer_flags`) ve şablon cevabı: şema onayından sonra.
+- Gerçek model ve retrieval.
+- `check_report` görüntü türünü bilmiyor: statik bir raporda tek böbrek olsa da geçer.
 - Pinhole'a özel davranış: görüntü bilgisi `view`/`side` taşıyor ama akış ayrım yapmıyor.
 - Raporu zorla yeniden üretme düğmesi.
 
@@ -230,7 +259,11 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 11. Açık sorular ve ekipten beklenenler
 
-- [ ] **Şema ve `check_report` kimde?** Repoya push edilmeli.
+- [ ] **Taslak şema onayı (hekim ve Hasan).** Ekipte başka bir şema yazan varsa karşılaştırılmalı. Sorular:
+  - Alanlar ve değerler gerçek raporlardaki ifadeleri karşılıyor mu? At nalı böbrek, çift toplayıcı sistem, hidronefroz için ayrı alan yok.
+  - `small` ile `atrophic` ayrı tutulmalı mı?
+  - Odak yeri için üst/orta/alt kutup yeterli mi?
+  - `technical_notes` alanını hat mı, model mi dolduracak?
 - [ ] **Veri (Hasan):** birkaç sentetik örnek JSON, görüntü formatı ve görünüm/taraf bilgisi, rapor metinlerinin yeri ve muayeneyle eşleşmesi, hasta bazlı split.
 - [ ] **Değerlendirme (Defne):** 50–100 İngilizce soru (hasta verisi içermez).
 - [ ] **Hekim:** raporda yazılmaması "normal" mi demek? "İlgili vaka" nasıl tanımlanır?
@@ -239,7 +272,7 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 12. Sıradaki adımlar
 
-1. Şema ve doğrulayıcıyı repoya almak.
+1. Taslak şemayı hekim ve Hasan'la onaylatmak.
 2. Şablon cevabı ve cevap kontrolleri.
 3. Retrieval (diğerleriyle paralel yürüyebilir).
 4. Gerçek LingShu bağlantısı.

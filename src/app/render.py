@@ -49,11 +49,28 @@ def _value(value: object) -> str:
         return _fields(value)
     if isinstance(value, list):
         return "<ul>" + "".join(f"<li>{_value(item)}</li>" for item in value) + "</ul>"
-    return escape(str(value))
+    text = str(value)
+    # Enum values such as not_visualized read as words; sentences are left alone.
+    return escape(text if " " in text else text.replace("_", " "))
+
+
+def _not_applicable(data: dict, key: str) -> bool:
+    """An empty severity or extent under a finding that is not abnormal says nothing."""
+    if data[key] is not None:
+        return False
+    if key == "size_severity":
+        return data.get("size") in (None, "normal")
+    if key in ("uptake_severity", "uptake_extent"):
+        return data.get("uptake") != "reduced"
+    return False
 
 
 def _fields(data: dict) -> str:
-    rows = "".join(f"<div><dt>{_label(k)}</dt><dd>{_value(v)}</dd></div>" for k, v in data.items())
+    rows = "".join(
+        f"<div><dt>{_label(k)}</dt><dd>{_value(v)}</dd></div>"
+        for k, v in data.items()
+        if not _not_applicable(data, k)
+    )
     return f"<dl>{rows}</dl>"
 
 
@@ -69,7 +86,10 @@ def report(data: dict | None) -> str:
             for side in ("left", "right")
         )
         parts.append(f'<div class="kidneys">{columns}</div>')
-    rest = {k: v for k, v in data.items() if not (k == "kidneys" and isinstance(v, dict))}
+    if "impression" in data:
+        parts.append(f"<section><h3>Impression</h3><p>{_value(data['impression'])}</p></section>")
+    shown = {"impression"} | ({"kidneys"} if isinstance(kidneys, dict) else set())
+    rest = {k: v for k, v in data.items() if k not in shown}
     if rest:
         parts.append(f"<section><h3>Other findings</h3>{_fields(rest)}</section>")
     return f'<div class="report">{"".join(parts)}</div>'

@@ -10,11 +10,12 @@ from pathlib import Path
 import gradio as gr
 
 from src.agent.graph import build_graph
-from src.agent.mocks import MockModel, MockRetriever, mock_check_report
+from src.agent.mocks import MockModel, MockRetriever
 from src.agent.run import run_exam
 from src.agent.state import Image
 from src.app import render
 from src.app.theme import CSS, THEME
+from src.validation.report_checks import check_report
 
 CONFIG = Path(__file__).parents[2] / "configs" / "app.json"
 
@@ -171,7 +172,7 @@ def build_ui(graph, notice: str = "") -> gr.Blocks:
 
 
 def main() -> None:
-    graph = build_graph(MockModel(), MockRetriever(), mock_check_report)
+    graph = build_graph(MockModel(), MockRetriever(), check_report)
     auth = os.environ.get("MEDVLM_UI_AUTH")  # "user:password"
     build_ui(graph, MOCK_NOTICE).launch(
         server_name="127.0.0.1",

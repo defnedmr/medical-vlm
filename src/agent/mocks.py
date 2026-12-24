@@ -1,19 +1,39 @@
-"""Stand-ins until LingShu, the report schema and the FAISS index exist."""
+"""Stand-ins until LingShu and the FAISS index exist."""
 
 import json
 
 from src.agent.state import Answer, Image
 
-# Placeholder shape taken from agent_plani.md §4.5; not checked against the real schema.
+
+def _kidney(**findings) -> dict:
+    normal = {
+        "status": "visualized",
+        "position": "normal",
+        "size": "normal",
+        "size_severity": None,
+        "uptake": "normal",
+        "uptake_severity": None,
+        "uptake_extent": None,
+        "defects": {"present": False, "sites": []},
+    }
+    return normal | findings
+
+
+# Invented values that follow src/data/schemas/dmsa_report.schema.json.
 SAMPLE_REPORT = {
     "kidneys": {
-        "left": {
-            "defects": {
+        "left": _kidney(
+            uptake="reduced",
+            uptake_severity="mild",
+            uptake_extent="focal",
+            defects={
                 "present": True,
                 "sites": [{"pole": "upper", "interpretation": "scar", "certainty": "definite"}],
-            }
-        }
-    }
+            },
+        ),
+        "right": _kidney(),
+    },
+    "impression": "Mock impression: cortical scar in the upper pole of the left kidney.",
 }
 
 
@@ -39,8 +59,3 @@ class MockModel:
 class MockRetriever:
     def retrieve(self, exam_id: str, images: list[Image]) -> list[dict]:
         return [{"case_id": "mock-1", "score": 0.9, "report": SAMPLE_REPORT}]
-
-
-def mock_check_report(report: dict) -> list[str]:
-    """Stand-in for check_report in src/validation/report_checks.py."""
-    return [] if "kidneys" in report else ["missing field: kidneys"]

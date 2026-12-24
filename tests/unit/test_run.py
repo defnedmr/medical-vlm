@@ -1,13 +1,14 @@
 import pytest
 
 from src.agent.graph import build_graph
-from src.agent.mocks import MockModel, MockRetriever, mock_check_report
+from src.agent.mocks import MockModel, MockRetriever
 from src.agent.run import run_exam
+from src.validation.report_checks import check_report
 
 
 def setup(tmp_path, *outputs):
     model = MockModel(*outputs)
-    graph = build_graph(model, MockRetriever(), mock_check_report, max_retries=2)
+    graph = build_graph(model, MockRetriever(), check_report, max_retries=2)
 
     def image(content, view="POST"):
         path = tmp_path / f"{view}-{content}.png"

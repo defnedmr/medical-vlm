@@ -4,13 +4,14 @@ import pytest
 from gradio.data_classes import ImageData
 
 from src.agent.graph import build_graph
-from src.agent.mocks import MockModel, MockRetriever, mock_check_report
+from src.agent.mocks import MockModel, MockRetriever
 from src.app import render
 from src.app.ui import build_ui
+from src.validation.report_checks import check_report
 
 
 def ui(*outputs):
-    graph = build_graph(MockModel(*outputs), MockRetriever(), mock_check_report, max_retries=0)
+    graph = build_graph(MockModel(*outputs), MockRetriever(), check_report, max_retries=0)
     demo = build_ui(graph)
     return demo, {handler.fn.__name__: handler for handler in demo.fns.values() if handler.fn}
 
@@ -72,6 +73,13 @@ def test_missing_and_empty_values_are_told_apart():
     html = render.report({"kidneys": {"left": {"size": None, "sites": []}}})
     assert "Not reported" in html
     assert "None listed" in html
+
+
+def test_empty_severity_is_shown_only_under_an_abnormal_finding():
+    normal = render.report({"kidneys": {"left": {"uptake": "normal", "uptake_severity": None}}})
+    reduced = render.report({"kidneys": {"left": {"uptake": "reduced", "uptake_severity": None}}})
+    assert "Uptake severity" not in normal
+    assert "Uptake severity" in reduced
 
 
 def test_uploaded_file_is_not_converted(png):

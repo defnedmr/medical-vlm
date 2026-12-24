@@ -202,6 +202,7 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible {
 .report h3 { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600;
   margin: 0 -14px 4px; padding: 9px 14px; border-bottom: 1px solid var(--ui-line);
   color: var(--ui-ink); }
+.report p { margin: 4px 0; font-size: 13.5px; }
 .report h3::before, .case header strong::before { content: ""; width: 11px; height: 9px;
   border-top: 1.5px solid; border-bottom: 1.5px solid;
   background: linear-gradient(currentColor, currentColor) left center / 7px 1.5px no-repeat; }
