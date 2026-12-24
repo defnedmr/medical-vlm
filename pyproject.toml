@@ -5,6 +5,7 @@ requires-python = ">=3.10"
 dependencies = [
     "gradio>=6.34.0",
     "langgraph>=1.0",
+    "numpy>=2.2.6",
 ]
 
 [dependency-groups]

@@ -9,12 +9,14 @@ from src.agent.state import Image, State, Task
 REPORT_KEYS = ("report", "report_errors", "status")
 
 
+def file_hash(path: str) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def exam_key(images: list[Image]) -> str:
     """Identifies an exam by image content, so a report is never reused for other images."""
     parts = sorted(
-        f"{image['view']}/{image['side']}/"
-        f"{hashlib.sha256(Path(image['path']).read_bytes()).hexdigest()}"
-        for image in images
+        f"{image['view']}/{image['side']}/{file_hash(image['path'])}" for image in images
     )
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 

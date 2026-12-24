@@ -17,7 +17,9 @@ Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru c
 4. Grafı, mock'ları ve testleri yazdık.
 5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik.
 6. Plan dosyalarından taslak rapor şemasını ve `check_report`'u yazdık.
-7. Şablon cevabını ve cevap kontrollerini ekledik (şu an toplam 100 test).
+7. Şablon cevabını ve cevap kontrollerini ekledik.
+8. Benzer vaka aramasını yazdık; görüntüyü vektöre çeviren encoder henüz yok.
+9. Retrieval ölçümünü (Precision@5, MRR, rastgele baseline) yazdık (şu an toplam 121 test).
 
 ## 2. Çalıştırma
 
@@ -191,6 +193,31 @@ Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şem
 
 **Sınırı:** anahtar kelime kontrolüdür. Geçmesi "doğru" demek değil, "çelişki bulunamadı" demektir: "diğeri de öyle" gibi göndermeler ve listede olmayan sözcükler geçer. Şüpheli durumda reddetme yönünde davranır, o yüzden doğru bir cevap da şablonla değiştirilebilir. Gerçek model bağlanınca ne sıklıkta yanıldığı ölçülmeli.
 
+### Benzer vaka araması
+
+[search.py](../src/retrieval/search.py) içindeki `VectorRetriever(encode, cases)` vakaları vektör benzerliğine (kosinüs) göre sıralar ve ilk `top_k` tanesini döndürür (`{case_id, score, report}`; hasta kimliği dönmez). `encode(images)` bir muayene için tek vektör verir; henüz bağlı bir encoder yok, testler sentetik vektör kullanıyor. Demo hâlâ sahte retriever ile çalışır.
+
+Her vaka kaydı: `case_id`, `patient_id`, `split`, `image_hashes` (her görüntü için `file_hash`), `vector`, `report`.
+
+- Tüm split'lerin kayıtlarını verin: indekse yalnız **train** girer; bir hasta hem train'de hem başka split'teyse kurulum hata verir.
+- Sorgudaki görüntü dosyası indeksteki bir dosyayla birebir aynıysa o **hastanın tüm vakaları** elenir.
+- **Sınırı:** aynı hastanın takip muayenesi ya da yeniden dışa aktarılmış görüntüsü tanınmaz. Bunun için arayüzden hasta kimliği gelmeli.
+
+### Retrieval ölçümü
+
+[retrieval_metrics.py](../src/evaluation/retrieval_metrics.py) içindeki `evaluate(cases, split="validation")`, o split'teki vakaları train indeksinde aratır ve ortalama **Precision@5** ile **MRR** verir. Sorgular vektörleriyle gelir, encoder ve görüntü gerekmez. Raporlar **referans** rapor olmalı, üretilen taslak değil.
+
+"İlgili vaka" iki tanımla ayrı ayrı hesaplanır (**hekim onaylamadı**). İkisinde de yalnız `defects.present` ve `uptake` bakılır, sol sol ile, sağ sağ ile karşılaştırılır:
+
+| Anahtar | İlgili sayılma koşulu |
+|---|---|
+| `same_findings` | Sorgu raporunun yazdığı her bulgu vakada aynı |
+| `shared_finding` | En az bir ortak anormal bulgu; normal sorgu için vakanın da normal olması |
+
+- `null` normal sayılmaz; hiçbir bulgu yazmayan sorgu atlanır (`skipped`).
+- Her skorun yanında `random_precision` ve `random_mrr` var: aynı aday vakalar rastgele sıralansaydı beklenen değer. Örneklemeyle değil, formülle hesaplanır.
+- Bir skoru tek başına değil rastgele değeriyle birlikte okuyun: normal vaka çoksa rastgele sıralama da yüksek çıkar (sentetik denemede `precision` 0.58 civarı, rastgele de 0.58).
+
 ## 5. Dosyalar
 
 | Dosya | İçerik |
@@ -199,6 +226,8 @@ Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şem
 | [src/agent/graph.py](../src/agent/graph.py) | Adımlar, yönlendirme, JSON ayrıştırma |
 | [src/agent/run.py](../src/agent/run.py) | Muayeneyi çalıştırma ve rapor önbelleği |
 | [src/agent/answers.py](../src/agent/answers.py) | Şablon cevabı ve cevap kontrolleri |
+| [src/retrieval/search.py](../src/retrieval/search.py) | Benzer vaka araması |
+| [src/evaluation/retrieval_metrics.py](../src/evaluation/retrieval_metrics.py) | Precision@5, MRR, rastgele baseline |
 | [src/agent/mocks.py](../src/agent/mocks.py) | Sahte model ve retriever |
 | [src/data/schemas/dmsa_report.schema.json](../src/data/schemas/dmsa_report.schema.json) | Rapor şeması (taslak) |
 | [src/validation/report_checks.py](../src/validation/report_checks.py) | `check_report` |
@@ -207,8 +236,9 @@ Plan çelişkilerinde şimdilik şu kararları aldık: `not_reported` rapor şem
 | [src/app/theme.py](../src/app/theme.py) | Renkler ve bileşen stilleri (CSS) |
 | [src/app/__init__.py](../src/app/__init__.py) | Gradio'nun gizlilik ayarları |
 | [configs/agent.json](../configs/agent.json) | `max_retries`, `max_answer_retries` |
+| [configs/retrieval.json](../configs/retrieval.json) | `top_k` |
 | [configs/app.json](../configs/app.json) | Yüklenen dosyaların saklanma süresi (saniye) |
-| [tests/unit/](../tests/unit/) | 100 test: akış, önbellek, arayüz, rapor ve cevap kontrolü |
+| [tests/unit/](../tests/unit/) | 121 test: akış, önbellek, arayüz, rapor ve cevap kontrolü, arama ve ölçümü |
 
 `mocks.py` içindeki örnek rapor uydurma değerlerdir; taslak şemaya uyar.
 
@@ -220,7 +250,7 @@ Graf değişmez, yalnız `build_graph(model, retriever, check_report)` argümanl
 |---|---|---|
 | Model | `generate(images, errors) -> str` | Ham metin döndürün. `errors` ilk denemede boş; doluysa prompt'a ekleyin. `max_new_tokens` yüksek olsun. |
 | Model | `answer(report, question, flags) -> Answer` | Temperature 0. `flags` ilk denemede boş; doluysa prompt'a ekleyin, yoksa aynı cevap gelir. |
-| Retriever | `retrieve(exam_id, images) -> list[dict]` | Yalnız **train split** ve sorgulanan hasta **hariç**. Graf bunu denetlemez, sizin kodunuz sağlamalı. |
+| Retriever | `retrieve(exam_id, images) -> list[dict]` | **Arama hazır** (`VectorRetriever`). Eksik olan `encode` ve vaka kayıtları. İndeksteki ve sorgudaki görüntüler aynı `encode` ile işlenmeli. |
 | Doğrulayıcı | `check_report(report) -> list[str]` | **Taslak hazır.** Boş liste = geçerli. Şemanın kullandığı kuralları kendisi denetler, tanımadığı kuralda hata verir; gerekirse `uv add jsonschema` ile değiştirin. |
 
 Bilinmesi gerekenler:
@@ -228,7 +258,7 @@ Bilinmesi gerekenler:
 - LangGraph, `State` içinde tanımlı olmayan anahtarları sessizce atar. Yeni alanı önce `State`'e ekleyin.
 - Düğüm adı state anahtarıyla aynı olamaz (bu yüzden `answer_question`).
 - Önceki sonuçtan yalnız `report`, `report_errors` ve `status` geri verilebilir (üretim atlanır). Bunu `run_exam` yapar; arayüz yazarken onu kullanın.
-- `exam_id` şu an görüntü içeriğinin özeti. Gerçek retrieval aynı **hastayı** bundan tanıyamaz: arayüze bir hasta/muayene kimliği alanı ya da eşleme gerekecek.
+- `exam_id` şu an görüntü içeriğinin özeti. Arama aynı **hastayı** bundan tanıyamaz, yalnız birebir aynı görüntü dosyasını tanır: arayüze bir hasta kimliği alanı ya da eşleme gerekecek.
 
 ### Veri güvenliği
 
@@ -245,13 +275,16 @@ Bilinmesi gerekenler:
 | Cevap: `answer` + `used_fields` | Ek olarak `verdict` | "No scar is seen" gibi olumsuz cevaplar kesin karşılaştırılabilsin |
 | Düğüm adı `answer` | `answer_question` | LangGraph kısıtı |
 | `retrieve` görüntü alır | `exam_id` de alır | Aynı hasta sonuçlardan çıkarılabilsin |
+| FAISS `IndexFlatIP` | numpy ile tam arama | Normalize vektörde aynı sıralama; yeni paket indirmek gerekmedi. Proposal yalnız "uygun bir indeks" diyor, FAISS şart değil. |
 
 Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 8. Henüz olmayanlar
 
 - Cevap kontrollerinin gerçek model cevaplarıyla ölçümü ve 50–100 soruluk test seti.
-- Gerçek model ve retrieval.
+- Gerçek model.
+- Retrieval için: encoder ve vaka kayıtlarını üretip diske yazan betik.
+- Retrieval ölçümünde güven aralığı (rastgeleden anlamlı fark için) ve anormal sorguların ayrı skoru.
 - `check_report` görüntü türünü bilmiyor: statik bir raporda tek böbrek olsa da geçer.
 - Pinhole'a özel davranış: görüntü bilgisi `view`/`side` taşıyor ama akış ayrım yapmıyor.
 - Raporu zorla yeniden üretme düğmesi.
@@ -285,13 +318,14 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
   - Odak yeri için üst/orta/alt kutup yeterli mi?
   - `technical_notes` alanını hat mı, model mi dolduracak?
 - [ ] **Veri (Hasan):** birkaç sentetik örnek JSON, görüntü formatı ve görünüm/taraf bilgisi, rapor metinlerinin yeri ve muayeneyle eşleşmesi, hasta bazlı split.
+- [ ] **Retrieval:** ANT ve POST tek vektöre nasıl indirilecek? Aynı hastanın birkaç muayenesi ilk 5'i doldurabilir; hasta başına tek sonuç mu?
 - [ ] **Değerlendirme (Defne):** 50–100 İngilizce soru (hasta verisi içermez).
-- [ ] **Hekim:** raporda yazılmaması "normal" mi demek? "İlgili vaka" nasıl tanımlanır?
+- [ ] **Hekim:** raporda yazılmaması "normal" mi demek? "İlgili vaka" nasıl tanımlanır? (Koddaki iki tanım §4'te; sol ve sağ ayrı sayılıyor.)
 - [ ] **Hoca:** görevi menüden seçmek FR-5 için yeterli mi, router düğümü gerekir mi?
 - [ ] **Ekip:** LingShu hangi GPU'da, nasıl çalıştırılacak?
 
 ## 12. Sıradaki adımlar
 
 1. Taslak şemayı hekim ve Hasan'la onaylatmak.
-2. Retrieval (diğerleriyle paralel yürüyebilir).
+2. Retrieval encoder'ı (BiomedCLIP; model indirmek gerekiyor) ve indeks betiği.
 3. Gerçek LingShu bağlantısı ve cevap kontrollerinin ölçülmesi.
