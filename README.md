@@ -156,6 +156,16 @@ Fully restart Claude Code, then:
 > [!WARNING]
 > graphify sends non-code files (docs, PDFs, images) to the model to extract concepts. It skips paths in `.gitignore` / `.graphifyignore`, so keep all patient data, images, and reports in ignored folders and **never** run `/graphify` on a data directory.
 
+## Running the tests
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check .
+```
+
+The workflow in `src/agent/` currently runs on mocks (`src/agent/mocks.py`), so no model, images or patient data are needed.
+
 ## Research safeguards
 
 - All images, reports, model checkpoints, and retrieval indexes remain on access-restricted local storage.
