@@ -1,5 +1,11 @@
 # --- Medical data & model artifacts (never commit; also hidden from graphify) ---
 data/
+# src/data is code, not patient data: track only .py files and *.schema.json under it
+!src/data/
+src/data/**
+!src/data/**/
+!src/data/**/*.py
+!src/data/schemas/*.schema.json
 datasets/
 raw/
 *.dcm
