@@ -28,6 +28,21 @@ logs/
 *.db
 *.parquet
 
+# Working folders and outputs of the preprocessing scripts (src/pinhole, src/statik): patient
+# images, labels and names. To share a file of one of these types on purpose, use `git add -f`.
+*_Calisma/
+audit*/
+*preprocessed*/
+*_dataset*/
+*_panel/
+statik_mesane_konum/
+threshold_test/
+*.csv
+*.xlsx
+*.xls
+*.npy
+*.npz
+
 # --- graphify: commit graph.json, GRAPH_REPORT.md, graph.html; ignore caches/intermediates ---
 graphify-out/cache/
 graphify-out/.graphify_*

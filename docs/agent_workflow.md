@@ -2,9 +2,44 @@
 
 Branch: `agent-workflow` · Durum: 24.12.2026
 
-Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. **Gerçek model ve indeks henüz yok: akış ve Gradio arayüzü sahte model ve retriever ile çalışıyor. Rapor şeması ve `check_report` yazıldı ama taslak, hekim onaylamadı (§4).** Sistem bir araştırma prototipidir, tanı koymaz.
+Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru cevaplamayı sabit bir sırayla çalıştıran LangGraph akışıdır. Sistem bir araştırma prototipidir, tanı koymaz.
 
 İlgili belgeler: [agent_plani.md](agent_plani.md) (akış planı), [sema_plani.md](sema_plani.md) (rapor şeması planı), [proposal](Project_Proposal_Group3.pdf).
+
+## Neredeyiz
+
+**Kısaca:** akışın iskeleti ve model gerektirmeyen parçalar yazıldı, 121 test geçiyor. **Gerçek model, encoder ve gerçek veri bağlı değil: henüz hiçbir sonuç gerçek bir görüntüden gelmiyor.**
+
+| Parça | Durum | Bitmesi için gereken |
+|---|---|---|
+| Akış: üret → doğrula → ara → cevapla | Sahte modelle çalışıyor | LingShu bağlantısı |
+| Arayüz (Gradio) | Demo modunda çalışıyor | Gerçek model, görüntü ön işleme |
+| Rapor şeması ve `check_report` | Taslak | Hekim ve Hasan onayı |
+| Şablon cevabı ve cevap kontrolleri | Yazıldı, gerçek model cevabıyla denenmedi | Model, soru seti |
+| Benzer vaka araması | Yazıldı, yalnız sentetik vektörle denendi | Encoder, vaka kayıtları, hasta bazlı split |
+| Retrieval ölçümü (Precision@5, MRR) | Yazıldı, gerçek sonuç yok | Üst satır ve "ilgili vaka" tanımı |
+| Veri ön işleme (Hasan) | `dev` branch'inde | Bu branch ile birleştirmek |
+| LingShu çalıştırma ve LoRA eğitimi | Repoda yok | GPU kararı, eğitim verisi |
+| ROUGE-L, BERTScore, görev tamamlama oranı, gecikme | Yok | Referans raporlar, model |
+
+### Hasan'ın `dev` branch'indeki işi
+
+24.12'de `dev` branch'ine veri ön işleme kodları eklendi (`src/pinhole/`, `src/statik/`, açıklaması `src/OKU_BENI.md`). O açıklamaya göre:
+
+- Pinhole 1769 görüntü, statik 982 görüntü (2005 böbrek).
+- DICOM → ön işleme (224×448 kırpma, yüzdelik normalizasyon) → `.npy` dosyaları ve Excel tabloları.
+- Etiketler: VUR durumu, taraf, sağ ve sol **VUR derecesi**.
+
+Yalnız `OKU_BENI.md` dosyasını okuyup kodda arama yaptım; betikleri çalıştırmadım ve incelemedim. Veri repoda yok.
+
+**Agentic kısmı etkileyen ve önce konuşulması gerekenler:**
+
+1. **Rapor metni görünmüyor.** Etiketler VUR derecesi; `OKU_BENI.md` rapor metinlerinden söz etmiyor. Oysa rapor üretimi, şema ve ROUGE-L/BERTScore referans rapor ister. Rapor metinleri var mı? Yoksa sistemin çıktısı ne olacak? Taslak şemada VUR derecesi alanı **yok**.
+2. **Hasta bazlı train/validation/test ayrımı görmedim.** Arama indeksi ve bütün ölçümler buna bağlı.
+3. **Görüntü biçimi farklı.** Veri `.npy` kırpımları; arayüz sıradan görüntü dosyası alıyor. Uygulamada modelden önce aynı ön işleme çalışmalı.
+4. **Gizlilik.** `OKU_BENI.md`'ye göre ara CSV'lerde hasta adları var. Bu branch'te `.gitignore` artık veri hattının klasörlerini (`*_Calisma/`, `audit*/`, `*preprocessed*/`, `*_dataset*/` vb.) ve `*.csv`, `*.xlsx`, `*.npy` dosyalarını yok sayıyor. **`dev` branch'inde bu koruma henüz yok.** Uzantısız DICOM dosyaları yalnız `*_Calisma/` altındaysa korunur.
+
+`dev` ile bu branch aynı dosyalara dokunmuyor; deneme birleştirmesi çakışmasız.
 
 ## 1. Buraya nasıl geldik
 
@@ -282,7 +317,8 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 ## 8. Henüz olmayanlar
 
 - Cevap kontrollerinin gerçek model cevaplarıyla ölçümü ve 50–100 soruluk test seti.
-- Gerçek model.
+- Gerçek model ve uygulamada görüntü ön işleme.
+- ROUGE-L / BERTScore, görev tamamlama oranı ve gecikme ölçümü.
 - Retrieval için: encoder ve vaka kayıtlarını üretip diske yazan betik.
 - Retrieval ölçümünde güven aralığı (rastgeleden anlamlı fark için) ve anormal sorguların ayrı skoru.
 - `check_report` görüntü türünü bilmiyor: statik bir raporda tek böbrek olsa da geçer.
@@ -312,6 +348,7 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
 
 ## 11. Açık sorular ve ekipten beklenenler
 
+- [ ] **Rapor mu, VUR derecesi mi (Hasan ve hoca):** `dev`'deki etiketler VUR derecesi. Rapor metinleri var mı? Şemaya VUR derecesi eklenmeli mi?
 - [ ] **Taslak şema onayı (hekim ve Hasan).** Ekipte başka bir şema yazan varsa karşılaştırılmalı. Sorular:
   - Alanlar ve değerler gerçek raporlardaki ifadeleri karşılıyor mu? At nalı böbrek, çift toplayıcı sistem, hidronefroz için ayrı alan yok.
   - `small` ile `atrophic` ayrı tutulmalı mı?
@@ -319,13 +356,15 @@ Plan dosyaları henüz bu farklara göre güncellenmedi.
   - `technical_notes` alanını hat mı, model mi dolduracak?
 - [ ] **Veri (Hasan):** birkaç sentetik örnek JSON, görüntü formatı ve görünüm/taraf bilgisi, rapor metinlerinin yeri ve muayeneyle eşleşmesi, hasta bazlı split.
 - [ ] **Retrieval:** ANT ve POST tek vektöre nasıl indirilecek? Aynı hastanın birkaç muayenesi ilk 5'i doldurabilir; hasta başına tek sonuç mu?
-- [ ] **Değerlendirme (Defne):** 50–100 İngilizce soru (hasta verisi içermez).
+- [ ] **Değerlendirme (Defne):** 50–100 İngilizce soru (hasta verisi içermez), JSON olarak; `*.csv` git'e girmez.
 - [ ] **Hekim:** raporda yazılmaması "normal" mi demek? "İlgili vaka" nasıl tanımlanır? (Koddaki iki tanım §4'te; sol ve sağ ayrı sayılıyor.)
 - [ ] **Hoca:** görevi menüden seçmek FR-5 için yeterli mi, router düğümü gerekir mi?
 - [ ] **Ekip:** LingShu hangi GPU'da, nasıl çalıştırılacak?
 
 ## 12. Sıradaki adımlar
 
-1. Taslak şemayı hekim ve Hasan'la onaylatmak.
-2. Retrieval encoder'ı (BiomedCLIP; model indirmek gerekiyor) ve indeks betiği.
-3. Gerçek LingShu bağlantısı ve cevap kontrollerinin ölçülmesi.
+1. Rapor metinleri ve hasta bazlı split sorularını netleştirmek; rapor üretimi, şema ve ölçümler buna bağlı.
+2. Bu branch'i `dev` ile birleştirmek (veri dosyası kuralları `dev`'e de gelsin).
+3. Taslak şemayı hekim ve Hasan'la onaylatmak.
+4. Retrieval encoder'ı (BiomedCLIP; model indirmek gerekiyor) ve indeks betiği.
+5. Gerçek LingShu bağlantısı ve cevap kontrollerinin ölçülmesi.
