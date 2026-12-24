@@ -15,7 +15,7 @@ Agentic kısım; rapor üretimini, doğrulamayı, benzer vaka aramayı ve soru c
    - Planlarda birkaç mantık hatası var (bkz. §9).
 3. Karar: şemayı beklemeden, mock'larla baştan sona çalışan ince bir graf kurmak. Gerçek parçalar sonradan aynı arayüzlere takılacak.
 4. Grafı, mock'ları ve testleri yazdık.
-5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik (toplam 31 test).
+5. Ardından rapor önbelleğini ve Gradio arayüzünü ekledik (şu an toplam 34 test).
 
 ## 2. Çalıştırma
 
@@ -95,13 +95,29 @@ Rapor muayene başına **bir kez** üretilir ([run.py](../src/agent/run.py)). So
 
 ### Arayüz
 
-[ui.py](../src/app/ui.py): görüntüler üstte dört kutuya yüklenir (ANT, POST, sol pinhole, sağ pinhole), altında üç sekme vardır: **Generate report**, **Find similar cases**, **Full assessment** (soru kutusuyla).
+[ui.py](../src/app/ui.py): solda dört görüntü kutusu (POST, ANT, sol pinhole, sağ pinhole), sağda üç sekme vardır: **Generate report**, **Find similar cases**, **Full assessment** (soru kutusuyla). Dar ekranda sekmeler görüntülerin altına iner, telefonda sığmayan sekmeler `…` menüsüne girer.
 
 - Görüntü değiştirilince veya kaldırılınca bütün sonuçlar silinir: bir muayenenin sonucu başka görüntünün yanında kalmaz.
 - Aynı anda tek çalıştırma yapılır; iki düğme aynı raporu iki kez üretemez.
 - Yüklenen dosya dönüştürülmeden modele gider (Gradio'nun varsayılanı kayıplı WebP'ye çevirebiliyor).
 - Üstteki "Demo mode" uyarısı mock kullanıldığını söyler.
-- Arayüz metinleri İngilizce; Gradio'nun kendi alt bilgi ve ekran okuyucu etiketleri tarayıcı dilinde görünür.
+- Arayüz metinleri İngilizce; Gradio'nun ekran okuyucu etiketleri tarayıcı dilinde kalır. Gradio'nun alt bilgisi gizli.
+
+Sonuçlar ham JSON yerine kartlar olarak gösterilir ([render.py](../src/app/render.py)):
+
+- Durum satırı: işaret, başlık ve etiket (Passed / Not passed / Failed).
+- Sol ve sağ böbrek ayrı kartlarda. `null` "Not reported", boş liste "None listed" yazar; ikisi karışmaz.
+- Cevap, hangi rapor alanından okunduğuyla birlikte; benzer vakalar skorlarıyla; en altta açılır "Ran N steps" listesi.
+- Ham JSON hâlâ **Raw report JSON** altında.
+- Modelden ve veriden gelen her metin HTML'e kaçırılarak (escape) basılır.
+
+Görünüm [theme.py](../src/app/theme.py) içinde:
+
+- Bileşenler [Beautiful UI](https://www.beautifului.dev)'dakilere benzetildi (görev satırı, bağlam kartı, düşünme izi, soru çubuğu, etiketler). O proje React ve MIT lisanslı; bizim arayüz Gradio olduğu için CSS ile yeniden yazıldı, nötr renk değerleri oradan alındı.
+- Renkler nötr gri ve siyah; renk yalnız küçük durum işaretlerinde. Açık ve koyu tema sistem ayarını izler. Görüntü kutuları film gibi siyah.
+- Yazı tipi sistemin kendisi: dışarıya istek atılmaz.
+- Boş kutulardaki böbrek çizimi L/R harflerini standart gösterime göre koyar: POST'ta sol böbrek solda, ANT'ta sağda. **Bizim görüntülerin de böyle gösterildiği hekimle doğrulanmalı.**
+- Soru çubuğunda Enter de değerlendirmeyi başlatır.
 
 ## 4. Girdi ve çıktı
 
@@ -138,11 +154,13 @@ Hepsi tek bir `state` sözlüğünde taşınır ([state.py](../src/agent/state.p
 | [src/agent/graph.py](../src/agent/graph.py) | Adımlar, yönlendirme, JSON ayrıştırma |
 | [src/agent/run.py](../src/agent/run.py) | Muayeneyi çalıştırma ve rapor önbelleği |
 | [src/agent/mocks.py](../src/agent/mocks.py) | Sahte model, retriever, doğrulayıcı |
-| [src/app/ui.py](../src/app/ui.py) | Gradio arayüzü |
+| [src/app/ui.py](../src/app/ui.py) | Gradio arayüzü ve düğme işlevleri |
+| [src/app/render.py](../src/app/render.py) | Sonuçları HTML'e çevirme |
+| [src/app/theme.py](../src/app/theme.py) | Renkler ve bileşen stilleri (CSS) |
 | [src/app/__init__.py](../src/app/__init__.py) | Gradio'nun gizlilik ayarları |
 | [configs/agent.json](../configs/agent.json) | `max_retries` |
 | [configs/app.json](../configs/app.json) | Yüklenen dosyaların saklanma süresi (saniye) |
-| [tests/unit/](../tests/unit/) | 31 test: akış, önbellek, arayüz |
+| [tests/unit/](../tests/unit/) | 34 test: akış, önbellek, arayüz |
 
 `mocks.py` içindeki örnek rapor plandaki örnekten alındı; **gerçek şemaya karşı doğrulanmadı.**
 

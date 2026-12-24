@@ -5,6 +5,7 @@ from gradio.data_classes import ImageData
 
 from src.agent.graph import build_graph
 from src.agent.mocks import MockModel, MockRetriever, mock_check_report
+from src.app import render
 from src.app.ui import build_ui
 
 
@@ -21,12 +22,15 @@ def png(tmp_path):
     return str(path)
 
 
-@pytest.mark.parametrize("name", ["report", "similar", "full"])
-def test_each_tab_returns_one_value_per_output(png, name):
+@pytest.mark.parametrize("name", ["report", "similar", "full", "clear"])
+def test_each_handler_returns_one_value_per_output(png, name):
     _, handlers = ui()
-    question = ["Is there a scar?"] if name == "full" else []
-    result = handlers[name].fn(*question, None, png, None, None)
-    assert len(result) == len(handlers[name].outputs)
+    args = {"report": [None, png, None, None], "clear": []}
+    args["similar"] = args["report"]
+    args["full"] = ["Is there a scar?", *args["report"]]
+    result = handlers[name].fn(*args[name])
+    count = len(result) if isinstance(result, tuple) else 1
+    assert count == len(handlers[name].outputs)
 
 
 def test_run_without_images_is_rejected():
@@ -37,17 +41,37 @@ def test_run_without_images_is_rejected():
 
 def test_unreadable_report_is_shown_and_not_answered(png):
     _, handlers = ui("{")
-    status, answer, report, *_ = handlers["full"].fn("Is there a scar?", None, png, None, None)
-    assert status.startswith("NO REPORT")
-    assert answer.startswith("Not answered")
+    html, report = handlers["full"].fn("Is there a scar?", None, png, None, None)
+    assert "No report" in html
+    assert "Not answered" in html
     assert report is None
 
 
 def test_unvalidated_report_lists_its_errors(png):
     _, handlers = ui("{}")
-    status, *_ = handlers["report"].fn(None, png, None, None)
-    assert status.startswith("UNVALIDATED")
-    assert "missing field: kidneys" in status
+    html, _ = handlers["report"].fn(None, png, None, None)
+    assert "Unvalidated draft" in html
+    assert "missing field: kidneys" in html
+
+
+def test_model_text_cannot_inject_markup():
+    attack = "<img src=x onerror=alert(1)>"
+    html = "".join(
+        [
+            render.report({"kidneys": {"left": {attack: attack}}, "impression": [attack]}),
+            render.status("unvalidated", [attack]),
+            render.answer({"verdict": attack, "answer": attack, "used_fields": [attack]}, attack),
+            render.cases([{"case_id": attack, "score": 0.5, "report": {attack: attack}}]),
+            render.steps([f"{attack}: {attack}"]),
+        ]
+    )
+    assert "<img" not in html.lower()
+
+
+def test_missing_and_empty_values_are_told_apart():
+    html = render.report({"kidneys": {"left": {"size": None, "sites": []}}})
+    assert "Not reported" in html
+    assert "None listed" in html
 
 
 def test_uploaded_file_is_not_converted(png):
