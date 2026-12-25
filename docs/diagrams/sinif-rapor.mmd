@@ -1,0 +1,44 @@
+classDiagram
+    direction TB
+
+    class Report {
+        +case_id: str
+        +impression: str
+        +split_function: null
+        +evidence: list~str~
+        +unmapped: list~str~
+    }
+    class ReportMeta {
+        +technical_notes: suboptimal
+        +comparison: str
+    }
+    class Kidney {
+        +status: visualized, not_visualized
+        +position: normal, ectopic
+        +size: normal, small, atrophic, enlarged
+        +size_severity: Severity
+        +uptake: normal, reduced, absent
+        +uptake_severity: Severity
+        +uptake_extent: focal, diffuse
+    }
+    class Defects {
+        +present: bool
+    }
+    class DefectSite {
+        +pole: upper, mid, lower
+        +interpretation: scar, acute_pyelonephritis, indeterminate
+        +certainty: definite, possible
+    }
+    class Severity {
+        <<enumeration>>
+        mild
+        moderate
+        severe
+    }
+
+    Report *-- "0..1" ReportMeta
+    Report *-- "0..1" Kidney : left
+    Report *-- "0..1" Kidney : right
+    Kidney *-- "1" Defects
+    Defects *-- "0..*" DefectSite
+    Kidney ..> Severity

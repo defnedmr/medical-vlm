@@ -1,0 +1,42 @@
+classDiagram
+    direction LR
+
+    class Retriever {
+        <<interface>>
+        +retrieve(exam_id, images) list~dict~
+    }
+    class VectorRetriever {
+        +encode: Encoder
+        +cases: list~Case~
+        +vectors: ndarray
+        +top_k: int
+        +rank(vector, exclude) list
+        +retrieve(exam_id, images) list~dict~
+    }
+    class Case {
+        <<TypedDict>>
+        +case_id: str
+        +patient_id: str
+        +split: train, validation, test
+        +image_hashes: list~str~
+        +vector: ndarray
+        +report: dict
+    }
+    class Encoder {
+        <<callable>>
+        +encode(images) ndarray
+    }
+    class retrieval_metrics {
+        <<module>>
+        +evaluate(cases, split, top_k) dict
+        +same_findings(query, case) bool
+        +shared_finding(query, case) bool
+        +reciprocal_rank(hits) float
+        +random_precision(relevant, total, k) float
+        +random_reciprocal_rank(relevant, total) float
+    }
+
+    VectorRetriever ..|> Retriever
+    VectorRetriever o-- "0..*" Case : yalnız train
+    VectorRetriever ..> Encoder
+    retrieval_metrics ..> VectorRetriever : rank

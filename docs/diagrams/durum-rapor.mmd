@@ -1,0 +1,14 @@
+stateDiagram-v2
+    state "Üretiliyor" as generating
+    state "Doğrulanıyor" as validating
+
+    [*] --> generating
+    generating --> validating
+    validating --> generating: hata var, hak var
+    validating --> ok: hata yok
+    validating --> unvalidated: hak bitti, JSON okunabiliyor
+    validating --> failed: hak bitti, JSON okunamıyor
+
+    ok --> [*]: önbelleğe yazılır
+    unvalidated --> [*]: uyarıyla gösterilir, önbelleğe yazılır
+    failed --> [*]: saklanmaz, sonraki istekte yeniden denenir

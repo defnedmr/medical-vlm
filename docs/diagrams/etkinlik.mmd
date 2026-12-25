@@ -1,0 +1,19 @@
+flowchart TD
+    start((" ")) --> task{"Görev?"}
+    task -->|"rapor, tam"| cached{"Önbellekte?"}
+    task -->|"benzer vaka"| retrieve["Benzer vakaları getir"]
+
+    cached -->|hayır| generate["Rapor üret"]
+    generate --> validate["Doğrula"]
+    validate --> retry{"Yeniden?"}
+    retry -->|"hata var, hak var"| generate
+    retry -->|hayır| full{"Tam görev?"}
+    cached -->|evet| full
+
+    full -->|evet| retrieve
+    full -->|hayır| done(((" ")))
+
+    retrieve --> ask{"Cevaplanacak<br/>soru?"}
+    ask -->|"var"| answer["Cevapla ve kontrol et"]
+    ask -->|"yok"| done
+    answer --> done

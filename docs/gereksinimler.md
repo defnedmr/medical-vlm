@@ -26,38 +26,7 @@ Tasarım diyagramları: [tasarim.md](tasarim.md) · Kaynak: [proposal](Project_P
 
 ## 3. Kullanım durumları
 
-```mermaid
-flowchart LR
-    hekim["Hekim"]
-    arastirmaci["Araştırmacı"]
-    veri["Veri mühendisi"]
-
-    subgraph sistem["Sistem"]
-        uc1(["UC-1 Taslak rapor üret"])
-        uc2(["UC-2 Benzer vaka bul"])
-        uc3(["UC-3 Tam değerlendirme ve soru sor"])
-        uc4(["UC-4 Performansı ölç"])
-        uc5(["UC-5 Veri setini hazırla"])
-        uc6(["UC-6 Modeli ince ayarla"])
-        dogrula(["Raporu doğrula"])
-        kontrol(["Cevabı kontrol et"])
-    end
-
-    hekim --- uc1
-    hekim --- uc2
-    hekim --- uc3
-    arastirmaci --- uc4
-    arastirmaci --- uc6
-    veri --- uc5
-
-    uc1 -.->|include| dogrula
-    uc3 -.->|include| uc1
-    uc3 -.->|include| uc2
-    uc3 -.->|include| kontrol
-
-    classDef planned stroke-dasharray: 6 4
-    class uc6 planned
-```
+![Kullanım durumu diyagramı](diagrams/kullanim-durumu.png)
 
 Kesikli çerçeve: repoda henüz yok.
 
