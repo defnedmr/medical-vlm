@@ -1,0 +1,43 @@
+sequenceDiagram
+    actor H as Hekim
+    participant UI as Arayüz
+    participant R as run_exam
+    participant G as Graf
+    participant M as Model
+    participant V as check_report
+    participant S as Retriever
+    participant A as answers
+
+    H->>UI: görüntüler ve soru
+    UI->>R: run_exam("full", images, question)
+    R->>G: invoke(state)
+
+    opt Rapor önbellekte yoksa
+        loop hata kalmayana kadar, en fazla 3 deneme
+            G->>M: generate(images, errors)
+            M-->>G: ham JSON
+            G->>V: check_report(report)
+            V-->>G: hata listesi
+        end
+    end
+
+    G->>S: retrieve(exam_id, images)
+    S-->>G: en benzer k vaka
+
+    opt Soru var ve rapor okunabiliyorsa
+        loop kontrol geçene kadar, en fazla 2 deneme
+            G->>M: answer(report, question, flags)
+            M-->>G: cevap
+            G->>A: check_answer(report, cevap)
+            A-->>G: flags
+        end
+        opt Hâlâ geçmiyorsa
+            G->>A: template_answer(report, used_fields)
+            A-->>G: şablon cevap
+        end
+    end
+
+    G-->>R: state
+    R->>R: ok / unvalidated raporu önbelleğe yaz
+    R-->>UI: sonuç
+    UI-->>H: durum, cevap, rapor, benzer vakalar, adımlar

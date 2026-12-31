@@ -1,0 +1,19 @@
+flowchart LR
+    dicom[("DICOM")] --> prep["Ön işleme (dev branch)"]
+    prep --> data[(".npy + etiket tabloları")]
+    data --> split["Hasta bazlı split"]
+
+    split -->|train| lora["LoRA ince ayar"]
+    lora --> lingshu["LingShu"]
+    split -->|train| enc["Encoder"]
+    enc --> index[("Vaka indeksi")]
+    split -->|"validation / test"| eval["Değerlendirme (yalnız arama kodu var)"]
+
+    exam["Yeni muayene"] --> prep2["Aynı ön işleme"]
+    prep2 --> lingshu
+    prep2 --> enc
+    lingshu --> report["Taslak rapor"]
+    index --> similar["Benzer vakalar"]
+
+    classDef planned stroke-dasharray: 6 4
+    class split,lora,lingshu,enc,index,prep2 planned

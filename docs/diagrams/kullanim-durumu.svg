@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 720" width="880" height="720" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#111">
+<defs><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="none" stroke="#333"/></marker></defs>
+<rect x="210" y="20" width="650" height="680" rx="6" fill="none" stroke="#999"/>
+<text x="535" y="44" text-anchor="middle" font-weight="bold">Sistem</text>
+<path d="M120 245L270 100" stroke="#333" fill="none"/>
+<path d="M120 245L270 245" stroke="#333" fill="none"/>
+<path d="M120 245L270 390" stroke="#333" fill="none"/>
+<path d="M120 525L270 490" stroke="#333" fill="none"/>
+<path d="M120 525L270 565" stroke="#333" fill="none"/>
+<path d="M120 645L270 645" stroke="#333" fill="none"/>
+<g stroke="#111" stroke-width="1.6" fill="none"><circle cx="95" cy="211" r="12"/><path d="M95 223V255M75 235H115M95 255L80 279M95 255L110 279"/></g>
+<text x="95" y="299" text-anchor="middle">Hekim</text>
+<g stroke="#111" stroke-width="1.6" fill="none"><circle cx="95" cy="481" r="12"/><path d="M95 493V525M75 505H115M95 525L80 549M95 525L110 549"/></g>
+<text x="95" y="569" text-anchor="middle">Araştırmacı</text>
+<g stroke="#111" stroke-width="1.6" fill="none"><circle cx="95" cy="601" r="12"/><path d="M95 613V645M75 625H115M95 645L80 669M95 645L110 669"/></g>
+<text x="95" y="689" text-anchor="middle">Veri mühendisi</text>
+<path d="M530 100L615 100" stroke="#333" stroke-dasharray="6 4" fill="none" marker-end="url(#open)"/>
+<text x="572" y="90" text-anchor="middle" font-size="12">«include»</text>
+<path d="M615 245L530 245" stroke="#333" stroke-dasharray="6 4" fill="none" marker-end="url(#open)"/>
+<text x="572" y="235" text-anchor="middle" font-size="12">«extend»</text>
+<path d="M400 207L400 130" stroke="#333" stroke-dasharray="6 4" fill="none" marker-end="url(#open)"/>
+<text x="410" y="173" text-anchor="start" font-size="12">«include»</text>
+<path d="M400 283L400 360" stroke="#333" stroke-dasharray="6 4" fill="none" marker-end="url(#open)"/>
+<text x="410" y="326" text-anchor="start" font-size="12">«include»</text>
+<ellipse cx="400" cy="100" rx="130" ry="30" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="400" y="105.0" text-anchor="middle">UC-1 Taslak rapor üret</text>
+<ellipse cx="400" cy="245" rx="130" ry="38" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="400" y="241.5" text-anchor="middle">UC-3 Tam değerlendirme</text>
+<text x="400" y="258.5" text-anchor="middle">ve soru sor</text>
+<ellipse cx="400" cy="390" rx="130" ry="30" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="400" y="395.0" text-anchor="middle">UC-2 Benzer vaka bul</text>
+<ellipse cx="400" cy="490" rx="130" ry="30" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="400" y="495.0" text-anchor="middle">UC-4 Performansı ölç</text>
+<ellipse cx="400" cy="565" rx="130" ry="30" fill="#fff" stroke="#333" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="400" y="570.0" text-anchor="middle">UC-6 Modeli ince ayarla</text>
+<ellipse cx="400" cy="645" rx="130" ry="30" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="400" y="650.0" text-anchor="middle">UC-5 Veri setini hazırla</text>
+<ellipse cx="725" cy="100" rx="110" ry="30" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="725" y="105.0" text-anchor="middle">Raporu doğrula</text>
+<ellipse cx="725" cy="245" rx="110" ry="30" fill="#fff" stroke="#333" stroke-width="1.3"/>
+<text x="725" y="250.0" text-anchor="middle">Cevabı kontrol et</text>
+</svg>

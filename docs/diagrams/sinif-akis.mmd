@@ -1,0 +1,77 @@
+classDiagram
+    direction TB
+
+    class State {
+        <<TypedDict>>
+        +task: Task
+        +exam_id: str
+        +images: list~Image~
+        +question: str
+        +raw_report: str
+        +report: dict
+        +report_errors: list~str~
+        +attempts: int
+        +status: Status
+        +similar_cases: list~dict~
+        +answer: Answer
+        +answer_flags: list~str~
+        +trace: list~str~
+    }
+    class Image {
+        <<TypedDict>>
+        +path: str
+        +view: ANT, POST, pinhole
+        +side: left, right, None
+    }
+    class Answer {
+        <<TypedDict>>
+        +verdict: Verdict
+        +answer: str
+        +used_fields: list~str~
+    }
+    class Model {
+        <<interface>>
+        +generate(images, errors) str
+        +answer(report, question, flags) Answer
+    }
+    class Retriever {
+        <<interface>>
+        +retrieve(exam_id, images) list~dict~
+    }
+    class MockModel {
+        +generate(images, errors) str
+        +answer(report, question, flags) Answer
+    }
+    class MockRetriever {
+        +retrieve(exam_id, images) list~dict~
+    }
+    class graph_py["graph"] {
+        <<module>>
+        +build_graph(model, retriever, check_report) CompiledGraph
+        +parse_report(raw) dict
+    }
+    class run {
+        <<module>>
+        +run_exam(graph, cache, task, images, question) State
+        +exam_key(images) str
+    }
+    class answers {
+        <<module>>
+        +check_answer(report, answer) list~str~
+        +template_answer(report, used_fields) Answer
+    }
+    class report_checks {
+        <<module>>
+        +check_report(report) list~str~
+    }
+
+    State o-- "1..*" Image
+    State o-- "0..1" Answer
+    Model <|.. MockModel
+    Retriever <|.. MockRetriever
+    run ..> graph_py : invoke
+    graph_py ..> State : günceller
+    graph_py ..> Model
+    graph_py ..> Retriever
+    graph_py ..> answers
+    graph_py ..> report_checks

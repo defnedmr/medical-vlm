@@ -1,0 +1,20 @@
+[project]
+name = "medical-vlm"
+version = "0.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "gradio>=6.34.0",
+    "langgraph>=1.0",
+    "numpy>=2.2.6",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.md"]  # keep ruff format out of code blocks in docs

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DMSA report",
+  "description": "DRAFT built from docs/sema_plani.md and docs/agent_plani.md; not yet confirmed by a physician. null means the report does not say, never that the finding is normal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kidneys"],
+  "properties": {
+    "case_id": {
+      "description": "Filled by the pipeline from the input, not by the model.",
+      "type": ["string", "null"]
+    },
+    "report_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "technical_notes": { "enum": ["suboptimal", null] },
+        "comparison": {
+          "description": "null unless an earlier exam was given to the model.",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "kidneys": {
+      "description": "Static views fill both sides; a pinhole view fills only the side it shows.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "left": { "$ref": "#/$defs/kidney" },
+        "right": { "$ref": "#/$defs/kidney" }
+      }
+    },
+    "split_function": {
+      "description": "Kept null so that the model cannot invent a percentage.",
+      "type": "null"
+    },
+    "impression": { "type": ["string", "null"] },
+    "evidence": { "type": "array", "items": { "type": "string" } },
+    "unmapped": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "severity": { "enum": ["mild", "moderate", "severe", null] },
+    "kidney": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "position",
+        "size",
+        "size_severity",
+        "uptake",
+        "uptake_severity",
+        "uptake_extent",
+        "defects"
+      ],
+      "properties": {
+        "status": { "enum": ["visualized", "not_visualized", null] },
+        "position": { "enum": ["normal", "ectopic", null] },
+        "size": { "enum": ["normal", "small", "atrophic", "enlarged", null] },
+        "size_severity": { "$ref": "#/$defs/severity" },
+        "uptake": { "enum": ["normal", "reduced", "absent", null] },
+        "uptake_severity": { "$ref": "#/$defs/severity" },
+        "uptake_extent": { "enum": ["focal", "diffuse", null] },
+        "defects": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["present", "sites"],
+          "properties": {
+            "present": { "type": ["boolean", "null"] },
+            "sites": { "type": "array", "items": { "$ref": "#/$defs/site" } }
+          }
+        }
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pole", "interpretation", "certainty"],
+      "properties": {
+        "pole": { "enum": ["upper", "mid", "lower", null] },
+        "interpretation": {
+          "enum": ["scar", "acute_pyelonephritis", "indeterminate", null]
+        },
+        "certainty": { "enum": ["definite", "possible", null] }
+      }
+    }
+  }
+}
